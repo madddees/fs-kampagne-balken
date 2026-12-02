@@ -11,10 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/update.py
+      - name: Testgrafik mit Freundeskreis-Daten
+        run: python3 scripts/update.py --projekt 398 --datei docs/balken-test.svg
       - name: Nur bei Änderung speichern
         run: |
-          if git diff --quiet; then echo "keine Änderung"; exit 0; fi
+          git add docs
+          if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
           git config user.name "balken-bot"
           git config user.email "balken-bot@users.noreply.github.com"
-          git commit -am "Balken aktualisiert"
+          git commit -m "Balken aktualisiert"
           git push

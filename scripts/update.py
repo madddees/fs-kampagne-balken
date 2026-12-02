@@ -11,11 +11,11 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "balken.svg")
 MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August",
           "September","Oktober","November","Dezember"]
 
-def hole_zahl():
+def hole_zahl(projekt=None):
     req = urllib.request.Request(API, headers={"User-Agent": "foodsharing-kampagne-balken"})
     with urllib.request.urlopen(req, timeout=20) as r:
         d = json.load(r)
-    cid = d.get("campaignId")
+    cid = projekt or d.get("campaignId")
     for p in d.get("donationInformation", []):
         if p.get("projectId") == cid:
             return int(p["donationProjectStatus"]["donators"])
@@ -27,7 +27,10 @@ def svg(n, heute):
     fill = round(BW * pct, 1)
     nf = f"{n:,}".replace(",", ".")
     stand = f"STAND {heute.day}. {MONATE[heute.month-1].upper()}"
-    if n > 0:
+    if n >= ZIEL:
+        satz = (f'<tspan class="t">Ziel erreicht: </tspan><tspan class="g">{nf}</tspan>'
+                f'<tspan class="t"> Menschen dabei!</tspan>')
+    elif n > 0:
         satz = (f'<tspan class="t">Schon </tspan><tspan class="g">{nf}</tspan>'
                 f'<tspan class="t"> von {ZIEL} Menschen dabei</tspan>')
     else:
@@ -58,18 +61,24 @@ text{{font-family:Poppins,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}}
 '''
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("zahl", nargs="?", type=int, help="Testzahl statt Abruf")
+    ap.add_argument("--projekt", type=int, help="andere Twingle-Projekt-ID (Test)")
+    ap.add_argument("--datei", default=OUT, help="Ausgabedatei")
+    a = ap.parse_args()
     heute = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1))).date()
-    if len(sys.argv) > 1:          # Testmodus: python update.py 87
-        n = int(sys.argv[1])
+    if a.zahl is not None:
+        n = a.zahl
     else:
         try:
-            n = hole_zahl()
+            n = hole_zahl(a.projekt)
         except Exception as e:
             print("Abruf fehlgeschlagen, alte Grafik bleibt:", e)
             return
-    with open(OUT, "w", encoding="utf-8") as f:
+    with open(a.datei, "w", encoding="utf-8") as f:
         f.write(svg(n, heute))
-    print("Spender:innen:", n)
+    print("Spender:innen:", n, "->", a.datei)
 
 if __name__ == "__main__":
     main()
