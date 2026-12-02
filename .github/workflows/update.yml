@@ -1,0 +1,20 @@
+name: Balken aktualisieren
+on:
+  schedule:
+    - cron: "17 * * * *"   # stündlich
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update.py
+      - name: Nur bei Änderung speichern
+        run: |
+          if git diff --quiet; then echo "keine Änderung"; exit 0; fi
+          git config user.name "balken-bot"
+          git config user.email "balken-bot@users.noreply.github.com"
+          git commit -am "Balken aktualisiert"
+          git push
