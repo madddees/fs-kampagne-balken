@@ -7,6 +7,8 @@ import json, sys, urllib.request, datetime, os
 API = "https://foodsharing.de/api/donation-data"
 ZIEL = 300
 ETAPPE = 150
+HOEHE = 66
+FONTS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts.css")).read()
 OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "balken.svg")
 MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August",
           "September","Oktober","November","Dezember"]
@@ -22,43 +24,32 @@ def hole_zahl(projekt=None):
     raise ValueError("Kampagne nicht in den Spendendaten gefunden")
 
 def svg(n, heute):
-    pct = max(0.0, min(1.0, n / ZIEL))
-    W, X0, BW = 360, 0, 360
-    fill = round(BW * pct, 1)
+    pct = round(max(0.0, min(1.0, n / ZIEL)) * 100, 2)
     nf = f"{n:,}".replace(",", ".")
     stand = f"STAND {heute.day}. {MONATE[heute.month-1].upper()}"
     if n >= ZIEL:
-        satz = (f'<tspan class="t">Ziel erreicht: </tspan><tspan class="g">{nf}</tspan>'
-                f'<tspan class="t"> Menschen dabei!</tspan>')
+        satz = f'Ziel erreicht: <tspan class="zahl">{nf}</tspan> Menschen dabei!'
     elif n > 0:
-        satz = (f'<tspan class="t">Schon </tspan><tspan class="g">{nf}</tspan>'
-                f'<tspan class="t"> von {ZIEL} Menschen dabei</tspan>')
+        satz = f'Schon <tspan class="zahl">{nf}</tspan> von {ZIEL} Menschen dabei'
     else:
-        satz = (f'<tspan class="t">Sei eine:r der ersten von </tspan><tspan class="g">{ZIEL}</tspan>'
-                f'<tspan class="t"> Menschen!</tspan>')
-    bar = f'<rect x="{X0}" y="46" width="{fill}" height="14" fill="#64ae24"/>' if fill > 0 else ""
-    mid = X0 + BW * ETAPPE / ZIEL
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W+28} 130" width="{W+28}" height="130" role="img" aria-labelledby="titel">
-<title id="titel">{("Schon " + nf) if n else "Noch 0"} von {ZIEL} Menschen dabei (Stand {heute.day}. {MONATE[heute.month-1]})</title>
-<style>
-text{{font-family:Poppins,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}}
-.t{{fill:#383b42}} .s{{fill:#6b6b6b}} .g{{fill:#4f9419;font-weight:800}}
-</style>
-<rect x="0.5" y="0.5" width="{W+27}" height="129" fill="#f3f8ee" stroke="#64ae24" stroke-opacity="0.55"/>
-<g transform="translate(14,12)">
-<text x="0" y="11" font-size="10.5" letter-spacing="0.6" class="s">{stand}</text>
-<text x="0" y="35" font-size="{17 if n > 0 else 16}" font-weight="600">{satz}</text>
-<rect x="{X0}" y="46" width="{BW}" height="14" fill="#dcdfd8"/>
-{bar}
-<rect x="{mid-0.75}" y="42" width="1.5" height="22" fill="#8a8a8a"/>
-<text x="0" y="81" font-size="12.5" class="s">0</text>
-<text x="{mid}" y="81" font-size="12.5" text-anchor="middle" font-weight="700" class="t">{ETAPPE}</text>
-<text x="{mid}" y="97" font-size="12.5" text-anchor="middle" class="s">Minijob</text>
-<text x="{W}" y="81" font-size="12.5" text-anchor="end" font-weight="700" class="t">{ZIEL}</text>
-<text x="{W}" y="97" font-size="12.5" text-anchor="end" class="s">Teilzeitstelle</text>
-</g>
-</svg>
-'''
+        satz = f'Sei eine:r der ersten von <tspan class="zahl">{ZIEL}</tspan> Menschen!'
+    fill = f'<rect x="0" y="50" width="{pct}%" height="16" fill="#64ae24"/>' if pct > 0 else ""
+    titel = f'{"Schon " + nf if n else "Noch 0"} von {ZIEL} Menschen dabei (Stand {heute.day}. {MONATE[heute.month-1]})'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{HOEHE}" role="img" aria-labelledby="titel">'
+        f'<title id="titel">{titel}</title>'
+        '<style>' + FONTS +
+        'text{font-family:FSBody,Poppins,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}'
+        '.s{fill:#8a8a8a;font-size:12px;letter-spacing:0.72px}'
+        '.satz{fill:#4f9419;font-size:16.8px;font-weight:600}.zahl{fill:#64ae24;font-size:20px;font-weight:700}'
+        '@media (max-width:360px){.satz{font-size:15px}.zahl{font-size:17.5px}}'
+        '@media (max-width:300px){.satz{font-size:13px}.zahl{font-size:15.5px}}'
+        '@media (max-width:265px){.satz{font-size:12px}.zahl{font-size:14px}}'
+        '@media (max-width:240px){.satz{font-size:10.5px}.zahl{font-size:12.5px}}'
+        '</style>'
+        f'<text x="0" y="11" class="s">{stand}</text>'
+        f'<text x="0" y="38" class="satz">{satz}</text>'
+        '<rect x="0" y="50" width="100%" height="16" fill="#7f7f7f" fill-opacity="0.25"/>' + fill +
+        '</svg>')
 
 def main():
     import argparse
