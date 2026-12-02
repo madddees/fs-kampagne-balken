@@ -11,8 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/update.py
-      - name: Testgrafik mit Freundeskreis-Daten
-        run: python3 scripts/update.py --projekt 398 --datei docs/balken-test.svg
+      - name: Testbilder mit Freundeskreis-Daten
+        run: python3 scripts/update.py --projekt 398 --praefix test-
       - name: Nur bei Änderung speichern
         run: |
           git add docs
